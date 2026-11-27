@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="es-BO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b5d3b">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icono.png">
+<title>Registro de clientes</title>
+
+<style>
+  /* ---------- ESTILOS ----------
+     Letra grande, botones altos y colores con mucho contraste
+     para verse bien al aire libre en celulares económicos. */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 17px; color: #111; background: #f2f5f3;
+  }
+  main { max-width: 480px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 16px; color: #0b5d3b; }
+  label { display: block; margin: 14px 0 4px; font-weight: bold; }
+  input, textarea {
+    width: 100%; min-height: 50px; padding: 10px;
+    font-size: 17px; border: 2px solid #555; border-radius: 8px; background: #fff;
+  }
+  textarea { min-height: 90px; }
+  button {
+    width: 100%; min-height: 56px; margin-top: 14px;
+    font-size: 18px; font-weight: bold; color: #fff;
+    background: #0b5d3b; border: none; border-radius: 10px;
+  }
+  button:disabled { background: #888; }
+  button.secundario { background: #1d4ed8; min-height: 50px; }
+  #btnUbicacion { background: #1d4ed8; }
+  #textoUbicacion { margin-top: 8px; font-weight: bold; }
+  /* Caja de mensajes (reemplaza a alert) */
+  #mensaje { margin-top: 14px; padding: 12px; border-radius: 8px; display: none; font-weight: bold; }
+  #mensaje.ok    { display: block; background: #d1fae5; color: #064e3b; }
+  #mensaje.error { display: block; background: #fee2e2; color: #7f1d1d; }
+  #mensaje.aviso { display: block; background: #fef3c7; color: #78350f; }
+  #estado { margin-top: 20px; padding-top: 12px; border-top: 2px solid #ccc; }
+  #estado p { margin: 6px 0; }
+</style>
+</head>
+
+<body>
+<main>
+  <h1>📋 Registro de clientes</h1>
+
+  <label for="nombre">Nombre (obligatorio)</label>
+  <input id="nombre" type="text" autocomplete="off">
+
+  <label>Ubicación GPS (obligatoria)</label>
+  <button id="btnUbicacion" type="button">📍 Tomar ubicación</button>
+  <div id="textoUbicacion">Aún no se tomó la ubicación.</div>
+
+  <label for="codigo">Código (opcional)</label>
+  <input id="codigo" type="text" autocomplete="off">
+
+  <label for="direccion">Dirección (opcional)</label>
+  <input id="direccion" type="text" autocomplete="off">
+
+  <label for="telefono">Teléfono (opcional)</label>
+  <input id="telefono" type="tel" inputmode="numeric" autocomplete="off">
+
+  <label for="observaciones">Observaciones (opcional)</label>
+  <textarea id="observaciones"></textarea>
+
+  <button id="btnGuardar" type="button">💾 Guardar</button>
+
+  <div id="mensaje"></div>
+
+  <div id="estado">
+    <p id="estadoConexion"></p>
+    <p>Registros pendientes de enviar: <b id="contadorPendientes">0</b></p>
+    <button id="btnEnviar" class="secundario" type="button">Enviar ahora</button>
+    <button id="btnInstalar" class="secundario" type="button" style="display:none">📲 Instalar app</button>
+  </div>
+</main>
+
+<script>
+/* =====================================================================
+   PEGA AQUÍ LA URL DE TU APPS SCRIPT
+   (la que termina en /exec, se obtiene en: Implementar → Aplicación web)
+   ===================================================================== */
+const URL_SCRIPT = "https://script.google.com/macros/s/AKfycbxMoBzVlS4wFuO5dIIxOvqU4NFxfJgFxZCb3BunbQwJHbwwhOX90PejtoFc-DzPw3pWKw/exec";
+
+// Nombre con el que guardamos la lista de registros pendientes en el celular.
+const CLAVE_PENDIENTES = "clientes_pendientes";
+
+// Aquí guardamos la ubicación tomada: { lat, lng, precision }. Null = aún no hay.
+let ubicacion = null;
+
+// Evita enviar dos veces al mismo tiempo.
+let enviando = false;
+
+// Atajo para buscar un elemento por su id.
+function el(id) { return document.getElementById(id); }
+
+
+/* ---------- MENSAJES EN PANTALLA (sin alert) ---------- */
+// tipo puede ser: "ok", "error" o "aviso" (define el color).
+function mostrarMensaje(texto, tipo) {
+  const caja = el("mensaje");
+  caja.textContent = texto;
+  caja.className = tipo;
+}
+
+
+/* ---------- GPS ---------- */
+function tomarUbicacion() {
+  if (!navigator.geolocation) {
+    mostrarMensaje("Este celular o navegador no permite usar el GPS.", "error");
+    return;
+  }
+  el("btnUbicacion").disabled = true;
+  el("textoUbicacion").textContent = "Buscando ubicación... espera unos segundos.";
+
+  navigator.geolocation.getCurrentPosition(ubicacionExitosa, ubicacionFallida, {
+    enableHighAccuracy: true, // pide el GPS real, no solo antenas de celular
+    timeout: 20000,           // espera máximo 20 segundos
+    maximumAge: 0             // no usar ubicaciones viejas guardadas
+  });
+}
+
+function ubicacionExitosa(posicion) {
+  const precision = Math.round(posicion.coords.accuracy);
+  ubicacion = {
+    lat: posicion.coords.latitude,
+    lng: posicion.coords.longitude,
+    precision: precision
+  };
+  el("btnUbicacion").disabled = false;
+  el("btnUbicacion").textContent = "📍 Tomar ubicación de nuevo";
+  el("textoUbicacion").textContent =
+    "Ubicación tomada ✔️ (precisión: " + precision + " m)\n" +
+    ubicacion.lat.toFixed(6) + ", " + ubicacion.lng.toFixed(6);
+  el("textoUbicacion").style.whiteSpace = "pre-line";
+
+  if (precision > 50) {
+    mostrarMensaje("Precisión baja, intenta al aire libre. Puedes tomar la ubicación de nuevo.", "aviso");
+  } else {
+    el("mensaje").className = ""; // oculta mensajes anteriores
+  }
+}
+
+function ubicacionFallida(error) {
+  el("btnUbicacion").disabled = false;
+  el("textoUbicacion").textContent = "No se pudo tomar la ubicación.";
+
+  if (error.code === 1) {          // PERMISSION_DENIED
+    mostrarMensaje(
+      "Permiso de ubicación denegado. En Chrome: toca el candado 🔒 junto a la dirección, " +
+      "entra a Permisos y activa Ubicación. Si instalaste la app: Ajustes del celular → " +
+      "Aplicaciones → Chrome → Permisos → Ubicación → Permitir. Luego vuelve a intentar.", "error");
+  } else if (error.code === 2) {   // POSITION_UNAVAILABLE
+    mostrarMensaje("No hay señal de GPS. Revisa que la Ubicación del celular esté encendida " +
+      "y sal a un lugar abierto.", "error");
+  } else {                         // TIMEOUT (código 3)
+    mostrarMensaje("Se agotó el tiempo esperando el GPS. Intenta de nuevo al aire libre.", "error");
+  }
+}
+
+
+/* ---------- LISTA DE PENDIENTES (localStorage) ---------- */
+function leerPendientes() {
+  try {
+    return JSON.parse(localStorage.getItem(CLAVE_PENDIENTES)) || [];
+  } catch (e) {
+    return []; // si el dato estuviera dañado, empezamos con lista vacía
+  }
+}
+
+function guardarPendientes(lista) {
+  localStorage.setItem(CLAVE_PENDIENTES, JSON.stringify(lista));
+}
+
+function quitarPendiente(id) {
+  guardarPendientes(leerPendientes().filter(function (r) { return r.id !== id; }));
+}
+
+// Id único: sirve para que la hoja no duplique un registro enviado dos veces.
+function crearId() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+}
+
+
+/* ---------- GUARDAR ---------- */
+async function guardarRegistro() {
+  const nombre = el("nombre").value.trim();
+
+  if (!nombre) {
+    mostrarMensaje("Escribe el nombre del cliente.", "error");
+    el("nombre").focus();
+    return;
+  }
+  if (!ubicacion) {
+    mostrarMensaje("Falta la ubicación. Toca el botón 📍 Tomar ubicación.", "error");
+    return;
+  }
+
+  const registro = {
+    id: crearId(),
+    fecha: new Date().toISOString(),
+    nombre: nombre,
+    codigo: el("codigo").value.trim(),
+    direccion: el("direccion").value.trim(),
+    telefono: el("telefono").value.trim(),
+    lat: Number(ubicacion.lat),   // número, no texto
+    lng: Number(ubicacion.lng),   // número, no texto
+    precision: ubicacion.precision,
+    observaciones: el("observaciones").value.trim()
+  };
+
+  // 1) SIEMPRE se guarda primero en el celular.
+  const lista = leerPendientes();
+  lista.push(registro);
+  guardarPendientes(lista);
+
+  limpiarFormulario();
+  actualizarEstado();
+  mostrarMensaje("Guardado en el celular, enviando...", "aviso");
+
+  // 2) Después se intenta enviar.
+  await enviarPendientes();
+
+  // 3) Si ya no está en la lista, es porque llegó a la hoja.
+  const sigue = leerPendientes().some(function (r) { return r.id === registro.id; });
+  if (sigue) {
+    mostrarMensaje("Guardado en el celular, se enviará cuando haya internet.", "aviso");
+  } else {
+    mostrarMensaje("Guardado ✔️", "ok");
+  }
+}
+
+function limpiarFormulario() {
+  el("nombre").value = "";
+  el("codigo").value = "";
+  el("direccion").value = "";
+  el("telefono").value = "";
+  el("observaciones").value = "";
+  ubicacion = null;
+  el("btnUbicacion").textContent = "📍 Tomar ubicación";
+  el("textoUbicacion").textContent = "Aún no se tomó la ubicación.";
+}
+
+
+/* ---------- ENVIAR A APPS SCRIPT ---------- */
+async function enviarPendientes() {
+  if (enviando) return; // ya hay un envío en curso
+
+  if (URL_SCRIPT.indexOf("script.google.com") === -1) {
+    mostrarMensaje("Falta configurar la URL_SCRIPT en index.html.", "error");
+    return;
+  }
+
+  enviando = true;
+  const lista = leerPendientes();
+
+  for (const registro of lista) {
+    try {
+      const respuesta = await fetch(URL_SCRIPT, {
+        method: "POST",
+        // IMPORTANTE: se usa "text/plain" y NO "application/json".
+        // Con "application/json" el navegador hace antes una consulta OPTIONS
+        // (CORS) y Apps Script no la responde, así que bloquea el envío.
+        // Con "text/plain" no hay consulta previa y el envío funciona.
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(registro)
+      });
+      const resultado = await respuesta.json();
+
+      if (resultado.ok) {
+        quitarPendiente(registro.id);   // llegó bien: se borra del celular
+      } else {
+        mostrarMensaje("La hoja rechazó un registro: " + resultado.mensaje, "error");
+        break;
+      }
+    } catch (e) {
+      break; // sin internet o mala señal: paramos y reintentamos más tarde
+    }
+  }
+
+  enviando = false;
+  actualizarEstado();
+}
+
+
+/* ---------- ESTADO (conexión y pendientes) ---------- */
+function actualizarEstado() {
+  el("estadoConexion").textContent =
+    navigator.onLine ? "✅ Conectado" : "⚠️ Sin internet";
+  el("contadorPendientes").textContent = leerPendientes().length;
+}
+
+
+/* ---------- BOTÓN "INSTALAR APP" ---------- */
+let eventoInstalar = null;
+
+// Chrome avisa con este evento que la app se puede instalar.
+window.addEventListener("beforeinstallprompt", function (e) {
+  e.preventDefault();          // evitamos el aviso automático
+  eventoInstalar = e;          // lo guardamos para usarlo al tocar el botón
+  el("btnInstalar").style.display = "block";
+});
+
+function instalarApp() {
+  if (!eventoInstalar) return;
+  eventoInstalar.prompt();
+  eventoInstalar = null;
+  el("btnInstalar").style.display = "none";
+}
+
+
+/* ---------- CONECTAR BOTONES Y EVENTOS ---------- */
+el("btnUbicacion").addEventListener("click", tomarUbicacion);
+el("btnGuardar").addEventListener("click", guardarRegistro);
+el("btnEnviar").addEventListener("click", enviarPendientes);
+el("btnInstalar").addEventListener("click", instalarApp);
+
+// Cuando vuelve el internet, reintentamos solos.
+window.addEventListener("online", function () {
+  actualizarEstado();
+  enviarPendientes();
+});
+window.addEventListener("offline", actualizarEstado);
+
+// Service Worker: permite que la app abra sin internet.
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js");
+}
+
+// Al abrir la app: mostrar estado y reintentar envíos pendientes.
+actualizarEstado();
+if (leerPendientes().length > 0) enviarPendientes();
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "Registro de clientes",
+  "short_name": "Clientes",
+  "lang": "es-BO",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2f5f3",
+  "theme_color": "#0b5d3b",
+  "icons": [
+    { "src": "icono.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icono.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
