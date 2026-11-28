@@ -21,7 +21,7 @@
   main { max-width: 480px; margin: 0 auto; }
   h1 { font-size: 22px; margin: 0 0 16px; color: #0b5d3b; }
   label { display: block; margin: 14px 0 4px; font-weight: bold; }
-  input, textarea {
+  input, textarea, select {
     width: 100%; min-height: 50px; padding: 10px;
     font-size: 17px; border: 2px solid #555; border-radius: 8px; background: #fff;
   }
@@ -32,9 +32,11 @@
     background: #0b5d3b; border: none; border-radius: 10px;
   }
   button:disabled { background: #888; }
-  button.secundario { background: #1d4ed8; min-height: 50px; }
-  #btnUbicacion { background: #1d4ed8; }
-  #textoUbicacion { margin-top: 8px; font-weight: bold; }
+  button.secundario, #btnUbicacion, #btnEnlace { background: #1d4ed8; min-height: 50px; }
+  #textoUbicacion { margin-top: 8px; font-weight: bold; white-space: pre-line; }
+  .ayuda { font-size: 15px; color: #333; margin: 4px 0 0; }
+  .caja-enlace { margin-top: 16px; padding: 12px; background: #e5ecf9; border-radius: 8px; }
+  .caja-enlace label { margin-top: 0; }
   /* Caja de mensajes (reemplaza a alert) */
   #mensaje { margin-top: 14px; padding: 12px; border-radius: 8px; display: none; font-weight: bold; }
   #mensaje.ok    { display: block; background: #d1fae5; color: #064e3b; }
@@ -49,25 +51,61 @@
 <main>
   <h1>📋 Registro de clientes</h1>
 
-  <label for="nombre">Nombre (obligatorio)</label>
+  <label for="nombre">Nombre (*)</label>
   <input id="nombre" type="text" autocomplete="off">
 
-  <label>Ubicación GPS (obligatoria)</label>
-  <button id="btnUbicacion" type="button">📍 Tomar ubicación</button>
-  <div id="textoUbicacion">Aún no se tomó la ubicación.</div>
+  <label for="empresa">Empresa (opcional)</label>
+  <input id="empresa" type="text" autocomplete="off">
+  <p class="ayuda">Si lo dejas vacío, en la hoja se escribe "N.A."</p>
 
-  <label for="codigo">Código (opcional)</label>
-  <input id="codigo" type="text" autocomplete="off">
+  <label for="categoria">Categoría (*)</label>
+  <select id="categoria">
+    <option value="">Seleccionar...</option>
+    <option>Cliente final</option>
+    <option>Vivero</option>
+    <option>Paisajista</option>
+    <option>Jardinero</option>
+    <option>Arquitecto</option>
+    <option>Otro</option>
+  </select>
+
+  <label for="departamento">Departamento (*)</label>
+  <select id="departamento">
+    <option value="">Seleccionar...</option>
+    <option>Beni</option>
+    <option>Chuquisaca</option>
+    <option>Cochabamba</option>
+    <option>La Paz</option>
+    <option>Oruro</option>
+    <option>Pando</option>
+    <option>Potosí</option>
+    <option>Santa Cruz</option>
+    <option>Tarija</option>
+  </select>
+
+  <label>Ubicación (*)</label>
+  <button id="btnUbicacion" type="button">📍 Tomar ubicación</button>
+
+  <!-- Opción para cuando NO estás en el lugar exacto -->
+  <div class="caja-enlace">
+    <label for="enlaceMapa">¿No estás en el lugar? Pega un enlace de Google Maps</label>
+    <input id="enlaceMapa" type="text" autocomplete="off" placeholder="https://www.google.com/maps/... o -17.7833, -63.1821">
+    <p class="ayuda">Sirve el enlace largo o las coordenadas. Los enlaces cortos (maps.app.goo.gl) no se pueden leer.</p>
+    <button id="btnEnlace" type="button">🔗 Usar enlace</button>
+  </div>
+
+  <div id="textoUbicacion">Sin ubicación registrada.</div>
 
   <label for="direccion">Dirección (opcional)</label>
   <input id="direccion" type="text" autocomplete="off">
 
-  <label for="telefono">Teléfono (opcional)</label>
+  <label for="telefono">Teléfono (*)</label>
   <input id="telefono" type="tel" inputmode="numeric" autocomplete="off">
 
   <label for="observaciones">Observaciones (opcional)</label>
   <textarea id="observaciones"></textarea>
 
+  <p class="ayuda">El código del cliente se asigna solo al guardar.</p>
   <button id="btnGuardar" type="button">💾 Guardar</button>
 
   <div id="mensaje"></div>
@@ -75,6 +113,7 @@
   <div id="estado">
     <p id="estadoConexion"></p>
     <p>Registros pendientes de enviar: <b id="contadorPendientes">0</b></p>
+    <p id="ultimoCodigo"></p>
     <button id="btnEnviar" class="secundario" type="button">Enviar ahora</button>
     <button id="btnInstalar" class="secundario" type="button" style="display:none">📲 Instalar app</button>
   </div>
@@ -85,16 +124,30 @@
    PEGA AQUÍ LA URL DE TU APPS SCRIPT
    (la que termina en /exec, se obtiene en: Implementar → Aplicación web)
    ===================================================================== */
-const URL_SCRIPT = "https://script.google.com/macros/s/AKfycbxMoBzVlS4wFuO5dIIxOvqU4NFxfJgFxZCb3BunbQwJHbwwhOX90PejtoFc-DzPw3pWKw/exec";
+const URL_SCRIPT = "https://script.google.com/macros/s/AKfycbwoZKqiyE-bJaAEDcqa_VRWDnK_riZfI-7rRUOd4RXrtq2vp6yXaGAXDYr9c0Eq1XuXNQ/exec";
+
+/* =====================================================================
+   CLAVE: debe ser IGUAL a la CLAVE que pongas en Code.gs.
+   Si no coincide, la hoja rechaza los registros.
+   (Es un filtro simple: el código es público, así que no es secreto total.)
+   ===================================================================== */
+const CLAVE = "cambia-esta-clave";
 
 // Nombre con el que guardamos la lista de registros pendientes en el celular.
 const CLAVE_PENDIENTES = "clientes_pendientes";
 
-// Aquí guardamos la ubicación tomada: { lat, lng, precision }. Null = aún no hay.
+// Aquí guardamos la ubicación elegida: { lat, lng, precision, origen }.
+// origen es "GPS" o "Enlace". Null = aún no hay ubicación.
 let ubicacion = null;
 
 // Evita enviar dos veces al mismo tiempo.
 let enviando = false;
+
+// Códigos que la hoja nos devolvió: { idDelRegistro: "CLI-0001" }.
+const codigosRecibidos = {};
+
+// Último mensaje de error que devolvió la hoja (para mostrarlo al usuario).
+let ultimoErrorHoja = "";
 
 // Atajo para buscar un elemento por su id.
 function el(id) { return document.getElementById(id); }
@@ -106,6 +159,19 @@ function mostrarMensaje(texto, tipo) {
   const caja = el("mensaje");
   caja.textContent = texto;
   caja.className = tipo;
+}
+
+
+/* ---------- MOSTRAR LA UBICACIÓN ELEGIDA ---------- */
+function mostrarUbicacion() {
+  let texto;
+  if (ubicacion.origen === "GPS") {
+    texto = "Ubicación tomada ✔️ (precisión: " + ubicacion.precision + " m)";
+  } else {
+    texto = "Ubicación tomada desde enlace ✔️";
+  }
+  el("textoUbicacion").textContent =
+    texto + "\n" + ubicacion.lat.toFixed(6) + ", " + ubicacion.lng.toFixed(6);
 }
 
 
@@ -130,14 +196,12 @@ function ubicacionExitosa(posicion) {
   ubicacion = {
     lat: posicion.coords.latitude,
     lng: posicion.coords.longitude,
-    precision: precision
+    precision: precision,
+    origen: "GPS"
   };
   el("btnUbicacion").disabled = false;
   el("btnUbicacion").textContent = "📍 Tomar ubicación de nuevo";
-  el("textoUbicacion").textContent =
-    "Ubicación tomada ✔️ (precisión: " + precision + " m)\n" +
-    ubicacion.lat.toFixed(6) + ", " + ubicacion.lng.toFixed(6);
-  el("textoUbicacion").style.whiteSpace = "pre-line";
+  mostrarUbicacion();
 
   if (precision > 50) {
     mostrarMensaje("Precisión baja, intenta al aire libre. Puedes tomar la ubicación de nuevo.", "aviso");
@@ -148,7 +212,7 @@ function ubicacionExitosa(posicion) {
 
 function ubicacionFallida(error) {
   el("btnUbicacion").disabled = false;
-  el("textoUbicacion").textContent = "No se pudo tomar la ubicación.";
+  el("textoUbicacion").textContent = ubicacion ? "Se mantiene la ubicación anterior." : "No se pudo tomar la ubicación.";
 
   if (error.code === 1) {          // PERMISSION_DENIED
     mostrarMensaje(
@@ -161,6 +225,75 @@ function ubicacionFallida(error) {
   } else {                         // TIMEOUT (código 3)
     mostrarMensaje("Se agotó el tiempo esperando el GPS. Intenta de nuevo al aire libre.", "error");
   }
+}
+
+
+/* ---------- UBICACIÓN DESDE UN ENLACE DE GOOGLE MAPS ---------- */
+// Busca latitud y longitud dentro de un texto. Devuelve { lat, lng } o null.
+// Se prueban varios formatos, del más exacto al menos exacto:
+//   1) !3d-17.78!4d-63.18  → el punto marcado (el más exacto)
+//   2) ?q=-17.78,-63.18    → también ll=, query=, destination=
+//   3) @-17.78,-63.18,15z  → el centro del mapa en pantalla
+//   4) -17.78, -63.18      → coordenadas escritas a mano
+function leerCoordenadas(texto) {
+  try { texto = decodeURIComponent(texto); } catch (e) { /* si falla, usamos el texto tal cual */ }
+
+  const numero = "(-?\\d+\\.?\\d*)";
+  const formatos = [
+    new RegExp("!3d" + numero + "!4d" + numero),
+    new RegExp("[?&](?:q|ll|query|destination)=" + numero + "\\s*,\\s*" + numero),
+    new RegExp("@" + numero + "," + numero),
+    new RegExp("^\\s*" + numero + "\\s*,\\s*" + numero + "\\s*$")
+  ];
+
+  for (const formato of formatos) {
+    const m = texto.match(formato);
+    if (m) return { lat: Number(m[1]), lng: Number(m[2]) };
+  }
+  return null;
+}
+
+function usarEnlace() {
+  const texto = el("enlaceMapa").value.trim();
+
+  if (!texto) {
+    mostrarMensaje("Pega primero un enlace de Google Maps o las coordenadas.", "error");
+    return;
+  }
+
+  const coordenadas = leerCoordenadas(texto);
+
+  if (!coordenadas) {
+    if (/goo\.gl|maps\.app/i.test(texto)) {
+      mostrarMensaje("Los enlaces cortos no se pueden leer. En Google Maps mantén presionado " +
+        "el punto en el mapa, copia las coordenadas que aparecen (ejemplo: -17.7833, -63.1821) " +
+        "y pégalas aquí. También sirve el enlace largo de la barra de direcciones en Chrome.", "error");
+    } else {
+      mostrarMensaje("No encontré coordenadas en ese texto. Prueba con el enlace largo o con " +
+        "coordenadas como: -17.7833, -63.1821", "error");
+    }
+    return;
+  }
+
+  // Revisión simple: Bolivia está entre estas latitudes y longitudes.
+  // Si las coordenadas caen fuera, casi seguro hay un error (por ejemplo, orden invertido).
+  const dentroDeBolivia =
+    coordenadas.lat >= -23 && coordenadas.lat <= -9 &&
+    coordenadas.lng >= -70 && coordenadas.lng <= -57;
+  if (!dentroDeBolivia) {
+    mostrarMensaje("Esas coordenadas quedan fuera de Bolivia. Revisa el enlace.", "error");
+    return;
+  }
+
+  ubicacion = {
+    lat: coordenadas.lat,
+    lng: coordenadas.lng,
+    precision: null,   // un enlace no tiene precisión de GPS
+    origen: "Enlace"
+  };
+  el("enlaceMapa").value = "";
+  mostrarUbicacion();
+  mostrarMensaje("Ubicación tomada desde el enlace ✔️", "ok");
 }
 
 
@@ -197,21 +330,32 @@ async function guardarRegistro() {
     el("nombre").focus();
     return;
   }
+  const telefono = el("telefono").value.trim();
+  if (!telefono) {
+    mostrarMensaje("Escribe el teléfono o celular del cliente.", "error");
+    el("telefono").focus();
+    return;
+  }
   if (!ubicacion) {
-    mostrarMensaje("Falta la ubicación. Toca el botón 📍 Tomar ubicación.", "error");
+    mostrarMensaje("Falta la ubicación. Toca 📍 Tomar ubicación o pega un enlace de Google Maps.", "error");
     return;
   }
 
+  // El código NO se crea aquí: lo asigna la hoja (así nunca se repite,
+  // aunque varios celulares guarden clientes al mismo tiempo).
   const registro = {
     id: crearId(),
     fecha: new Date().toISOString(),
     nombre: nombre,
-    codigo: el("codigo").value.trim(),
+    empresa: el("empresa").value.trim(),
+    categoria: el("categoria").value,
+    departamento: el("departamento").value,
     direccion: el("direccion").value.trim(),
-    telefono: el("telefono").value.trim(),
+    telefono: telefono,
     lat: Number(ubicacion.lat),   // número, no texto
     lng: Number(ubicacion.lng),   // número, no texto
     precision: ubicacion.precision,
+    origen: ubicacion.origen,
     observaciones: el("observaciones").value.trim()
   };
 
@@ -229,22 +373,28 @@ async function guardarRegistro() {
 
   // 3) Si ya no está en la lista, es porque llegó a la hoja.
   const sigue = leerPendientes().some(function (r) { return r.id === registro.id; });
-  if (sigue) {
-    mostrarMensaje("Guardado en el celular, se enviará cuando haya internet.", "aviso");
+  if (!sigue) {
+    mostrarMensaje("Guardado ✔️ Código asignado: " + codigosRecibidos[registro.id], "ok");
+  } else if (ultimoErrorHoja) {
+    mostrarMensaje("Guardado en el celular, pero la hoja respondió: " + ultimoErrorHoja, "error");
   } else {
-    mostrarMensaje("Guardado ✔️", "ok");
+    mostrarMensaje("Guardado en el celular, se enviará cuando haya internet. " +
+      "El código se asigna cuando llegue a la hoja.", "aviso");
   }
 }
 
 function limpiarFormulario() {
   el("nombre").value = "";
-  el("codigo").value = "";
+  el("empresa").value = "";
+  el("categoria").value = "";
+  el("departamento").value = "";
   el("direccion").value = "";
   el("telefono").value = "";
   el("observaciones").value = "";
+  el("enlaceMapa").value = "";
   ubicacion = null;
   el("btnUbicacion").textContent = "📍 Tomar ubicación";
-  el("textoUbicacion").textContent = "Aún no se tomó la ubicación.";
+  el("textoUbicacion").textContent = "Aún no hay ubicación.";
 }
 
 
@@ -258,10 +408,14 @@ async function enviarPendientes() {
   }
 
   enviando = true;
+  ultimoErrorHoja = "";
   const lista = leerPendientes();
 
   for (const registro of lista) {
     try {
+      // Se agrega la clave solo al enviar (no se guarda en la lista del celular).
+      registro.clave = CLAVE;
+
       const respuesta = await fetch(URL_SCRIPT, {
         method: "POST",
         // IMPORTANTE: se usa "text/plain" y NO "application/json".
@@ -274,8 +428,12 @@ async function enviarPendientes() {
       const resultado = await respuesta.json();
 
       if (resultado.ok) {
+        codigosRecibidos[registro.id] = resultado.codigo;
+        el("ultimoCodigo").textContent =
+          "Último código asignado: " + resultado.codigo + " (" + registro.nombre + ")";
         quitarPendiente(registro.id);   // llegó bien: se borra del celular
       } else {
+        ultimoErrorHoja = resultado.mensaje;
         mostrarMensaje("La hoja rechazó un registro: " + resultado.mensaje, "error");
         break;
       }
@@ -317,6 +475,7 @@ function instalarApp() {
 
 /* ---------- CONECTAR BOTONES Y EVENTOS ---------- */
 el("btnUbicacion").addEventListener("click", tomarUbicacion);
+el("btnEnlace").addEventListener("click", usarEnlace);
 el("btnGuardar").addEventListener("click", guardarRegistro);
 el("btnEnviar").addEventListener("click", enviarPendientes);
 el("btnInstalar").addEventListener("click", instalarApp);

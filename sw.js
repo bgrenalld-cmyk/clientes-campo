@@ -2,7 +2,7 @@
 
 // CAMBIA este número cada vez que actualices index.html, manifest.json o icono.png.
 // Así el celular descarga los archivos nuevos en lugar de usar los viejos.
-const VERSION = "v2";
+const VERSION = "v4";
 const NOMBRE_CACHE = "clientes-" + VERSION;
 const ARCHIVOS = ["./index.html", "./manifest.json", "./icono.png"];
 
