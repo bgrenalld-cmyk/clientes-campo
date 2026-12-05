@@ -146,7 +146,7 @@
 
 <header class="marca">
   <img src="logo.png" alt="Terrana Plus">
-  <div class="marca-lema">Tu espacio, tu esencia.</div>
+  <div class="marca-lema">Calidad que transforma espacios.</div>
 </header>
 <div class="franja"></div>
 
@@ -162,10 +162,10 @@
   <section id="pantalla-registro" class="pantalla">
     <h2>Registrar cliente</h2>
 
-    <label for="nombre">Nombre (obligatorio)</label>
+    <label for="nombre">Nombre (*)</label>
     <input id="nombre" type="text" autocomplete="off">
 
-    <label for="empresa">Empresa a la que pertenece (opcional)</label>
+    <label for="empresa">Empresa (opcional)</label>
     <input id="empresa" type="text" autocomplete="off">
     <p class="ayuda">Si lo dejas vacío, en la hoja se escribe "N.A."</p>
 
@@ -180,7 +180,7 @@
       <option>Otro</option>
     </select>
 
-    <label for="departamento">Departamento de Bolivia (opcional)</label>
+    <label for="departamento">Departamento (opcional)</label>
     <select id="departamento">
       <option value="">Seleccionar...</option>
       <option>Beni</option>
@@ -194,7 +194,7 @@
       <option>Tarija</option>
     </select>
 
-    <label>Ubicación (obligatoria)</label>
+    <label>Ubicación (*)</label>
     <button id="btnUbicacion" type="button">📍 Tomar ubicación</button>
 
     <!-- Opción para cuando NO estás en el lugar exacto -->
@@ -210,7 +210,7 @@
     <label for="direccion">Dirección (opcional)</label>
     <input id="direccion" type="text" autocomplete="off">
 
-    <label for="telefono">Teléfono / celular (obligatorio)</label>
+    <label for="telefono">Contacto (*)</label>
     <input id="telefono" type="tel" inputmode="numeric" autocomplete="off">
 
     <label for="observaciones">Observaciones (opcional)</label>
@@ -306,11 +306,8 @@
    PEGA AQUÍ LA URL DE TU APPS SCRIPT
    (la que termina en /exec, se obtiene en: Implementar → Aplicación web)
    ===================================================================== */
-const URL_SCRIPT = "PEGA AQUÍ LA URL DE TU APPS SCRIPT";
+const URL_SCRIPT = "https://script.google.com/macros/s/AKfycbzAQ-Z93o8aa0Ynhpe-80P764_ZHlx7jkm8h6Q3w_F0x8B9gP_XPAgIYohp-ulWCT8dIw/exec";
 
-/* La clave de acceso YA NO está en este archivo (GitHub es público).
-   Cada persona la escribe una vez en su celular y se guarda ahí.
-   La clave verdadera vive solo en Code.gs (dentro de Apps Script). */
 
 // Nombres con los que guardamos datos en el celular (localStorage).
 const CLAVE_PENDIENTES = "clientes_pendientes";
