@@ -2,9 +2,9 @@
 
 // CAMBIA este número cada vez que actualices index.html, manifest.json o icono.png.
 // Así el celular descarga los archivos nuevos en lugar de usar los viejos.
-const VERSION = "v4";
+const VERSION = "v8";
 const NOMBRE_CACHE = "clientes-" + VERSION;
-const ARCHIVOS = ["./index.html", "./manifest.json", "./icono.png"];
+const ARCHIVOS = ["./index.html", "./manifest.json", "./icono.png", "./logo.png"];
 
 // 1) Al instalarse: descargar y guardar los archivos.
 self.addEventListener("install", function (evento) {

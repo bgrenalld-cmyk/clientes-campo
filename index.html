@@ -3,120 +3,302 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0b5d3b">
+<meta name="theme-color" content="#173829">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icono.png">
-<title>Registro de clientes</title>
+<title>Terrana Plus · Clientes</title>
 
 <style>
   /* ---------- ESTILOS ----------
-     Letra grande, botones altos y colores con mucho contraste
-     para verse bien al aire libre en celulares económicos. */
+     --verde y --cafe son los colores del logo de Terrana Plus.
+     Los demás son los colores del mulch y se usan en las categorías.
+     Para cambiar la paleta basta con editar las variables de :root. */
+  :root {
+    --verde: #173829; --cafe: #583521;
+    --mostaza: #d9a21b; --naranja: #e07b2e; --plomo: #2e3135;
+    --terracota: #b5533c;
+    --crema: #f7f2ea; --linea: #e2d8c8; --wa: #167a43;
+  }
   * { box-sizing: border-box; }
   body {
-    margin: 0; padding: 16px;
-    font-family: Arial, Helvetica, sans-serif;
-    font-size: 17px; color: #111; background: #f2f5f3;
+    margin: 0; font-family: Arial, Helvetica, sans-serif;
+    font-size: 17px; color: #1f1f1f; background: var(--crema);
   }
-  main { max-width: 480px; margin: 0 auto; }
-  h1 { font-size: 22px; margin: 0 0 16px; color: #0b5d3b; }
+  main { max-width: 560px; margin: 0 auto; padding: 16px; }
+
+  /* Encabezado de marca */
+  .marca { background: #fff; color: var(--verde); padding: 10px 16px 8px; text-align: center; }
+  .marca img { display: block; margin: 0 auto; width: 62%; max-width: 250px; height: auto; }
+  .marca-lema { font-size: 14px; font-style: italic; margin-top: 2px; }
+  .franja {
+    height: 6px;
+    background: linear-gradient(90deg, var(--mostaza) 0 20%, var(--naranja) 20% 40%,
+      var(--plomo) 40% 60%, var(--terracota) 60% 80%, var(--cafe) 80% 100%);
+  }
+
+  /* Pestañas */
+  #pestanas {
+    display: flex; gap: 6px; padding: 10px 12px; background: #fff;
+    border-bottom: 1px solid var(--linea); position: sticky; top: 0; z-index: 5;
+  }
+  #pestanas button {
+    flex: 1; margin: 0; min-height: 50px; padding: 0 4px; font-size: 16px;
+    color: var(--verde); background: #fff; border: 2px solid var(--verde);
+  }
+  #pestanas button.activa { color: var(--crema); background: var(--verde); }
+
+  h2 { font-family: Georgia, "Times New Roman", serif; color: var(--cafe); margin: 4px 0 12px; font-size: 22px; }
+  .pantalla[hidden] { display: none; }
+
+  /* Formularios y botones */
   label { display: block; margin: 14px 0 4px; font-weight: bold; }
   input, textarea, select {
     width: 100%; min-height: 50px; padding: 10px;
-    font-size: 17px; border: 2px solid #555; border-radius: 8px; background: #fff;
+    font-size: 17px; border: 2px solid #6b6b6b; border-radius: 10px; background: #fff;
   }
   textarea { min-height: 90px; }
   button {
-    width: 100%; min-height: 56px; margin-top: 14px;
+    width: 100%; min-height: 50px; margin-top: 14px; padding: 0 14px;
     font-size: 18px; font-weight: bold; color: #fff;
-    background: #0b5d3b; border: none; border-radius: 10px;
+    background: var(--verde); border: none; border-radius: 10px;
   }
   button:disabled { background: #888; }
-  button.secundario, #btnUbicacion, #btnEnlace { background: #1d4ed8; min-height: 50px; }
+  button.secundario, #btnUbicacion, #btnEnlace { background: var(--cafe); }
+  #btnUbicacion { background: var(--cafe); }
+  button.chico { width: auto; font-size: 16px; margin-top: 8px; margin-right: 6px; }
+  button.claro { background: #fff; color: var(--verde); border: 2px solid var(--verde); }
+  button.gris { background: #6b6b6b; }
   #textoUbicacion { margin-top: 8px; font-weight: bold; white-space: pre-line; }
-  .ayuda { font-size: 15px; color: #333; margin: 4px 0 0; }
-  .caja-enlace { margin-top: 16px; padding: 12px; background: #e5ecf9; border-radius: 8px; }
+  .ayuda { font-size: 15px; color: #444; margin: 4px 0 0; }
+  .caja-enlace { margin-top: 16px; padding: 12px; background: #efe6d6; border-radius: 10px; }
   .caja-enlace label { margin-top: 0; }
-  /* Caja de mensajes (reemplaza a alert) */
-  #mensaje { margin-top: 14px; padding: 12px; border-radius: 8px; display: none; font-weight: bold; }
-  #mensaje.ok    { display: block; background: #d1fae5; color: #064e3b; }
-  #mensaje.error { display: block; background: #fee2e2; color: #7f1d1d; }
-  #mensaje.aviso { display: block; background: #fef3c7; color: #78350f; }
-  #estado { margin-top: 20px; padding-top: 12px; border-top: 2px solid #ccc; }
+
+  /* Mensajes en pantalla (reemplazan a alert) */
+  .msg { margin-top: 14px; padding: 12px; border-radius: 10px; display: none; font-weight: bold; }
+  .msg.ok    { display: block; background: #d1fae5; color: #064e3b; }
+  .msg.error { display: block; background: #fee2e2; color: #7f1d1d; }
+  .msg.aviso { display: block; background: #fef3c7; color: #78350f; }
+  #estado { margin-top: 20px; padding-top: 12px; border-top: 2px solid var(--linea); }
   #estado p { margin: 6px 0; }
+
+  /* Tablero de clientes */
+  .filtros { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .filtros select { font-size: 16px; padding: 8px; }
+  .barra-info { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; font-size: 15px; color: #444; }
+  .barra-info button { margin: 0; }
+  .tarjeta {
+    background: #fff; border-radius: 14px; padding: 14px; margin-top: 12px;
+    border-left: 8px solid #757575; box-shadow: 0 2px 6px rgba(46, 49, 53, 0.12);
+  }
+  .tarjeta.c-mostaza { border-left-color: var(--mostaza); }
+  .tarjeta.c-naranja { border-left-color: var(--naranja); }
+  .tarjeta.c-terracota { border-left-color: var(--terracota); }
+  .tarjeta.c-cafe { border-left-color: var(--cafe); }
+  .tarjeta.c-plomo { border-left-color: var(--plomo); }
+  .cabeza { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .tarjeta h3 { margin: 0; font-size: 19px; color: var(--verde); }
+  .sub { font-size: 15px; color: #555; margin-top: 2px; }
+  .etiqueta {
+    font-size: 14px; font-weight: bold; padding: 4px 10px; border-radius: 999px;
+    white-space: nowrap; background: #757575; color: #fff;
+  }
+  .etiqueta.c-mostaza { background: var(--mostaza); color: #1f1f1f; }
+  .etiqueta.c-naranja { background: var(--naranja); color: #1f1f1f; }
+  .etiqueta.c-terracota { background: var(--terracota); }
+  .etiqueta.c-cafe { background: var(--cafe); }
+  .etiqueta.c-plomo { background: var(--plomo); }
+  .btn-contacto {
+    display: flex; align-items: center; justify-content: center; min-height: 50px;
+    margin-top: 10px; border-radius: 10px; color: #fff; font-weight: bold;
+    font-size: 18px; text-decoration: none; background: var(--wa);
+  }
+  .btn-contacto.fijo { background: var(--verde); }
+  .comentarios { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--linea); }
+  .comentario { white-space: pre-wrap; margin: 6px 0 0; }
+  .vacio { text-align: center; color: #555; margin-top: 24px; }
+
+  /* Mensajes plantilla */
+  .plantilla { background: #fff; border-radius: 14px; padding: 14px; margin-top: 12px; border-left: 8px solid var(--mostaza); box-shadow: 0 2px 6px rgba(46, 49, 53, 0.12); }
+  .plantilla h3 { margin: 0 0 6px; font-size: 18px; color: var(--verde); }
+  .plantilla p { margin: 0; white-space: pre-wrap; }
+
+  /* Pantalla de clave */
+  #pantallaClave { position: fixed; inset: 0; background: var(--crema); padding: 24px; z-index: 10; overflow: auto; }
+  #pantallaClave[hidden] { display: none; }
+  .caja-clave { max-width: 420px; margin: 40px auto; }
+  #textoClave { color: #7f1d1d; font-weight: bold; }
 </style>
 </head>
 
 <body>
+
+<!-- Pantalla de clave: aparece solo si este celular aún no tiene la clave guardada -->
+<div id="pantallaClave" hidden>
+  <div class="caja-clave">
+    <img src="logo.png" alt="Terrana Plus" style="width:60%;max-width:220px;display:block;margin:0 auto 12px">
+    <h2>🔑 Clave de acceso</h2>
+    <p>Escribe la clave que te dieron. Se guarda en este celular y no se vuelve a pedir.</p>
+    <input id="entradaClave" type="password" autocomplete="off">
+    <p id="textoClave"></p>
+    <button id="btnGuardarClave" type="button">Entrar</button>
+  </div>
+</div>
+
+<header class="marca">
+  <img src="logo.png" alt="Terrana Plus">
+  <div class="marca-lema">Tu espacio, tu esencia.</div>
+</header>
+<div class="franja"></div>
+
+<nav id="pestanas">
+  <button type="button" data-pantalla="registro" class="activa">➕ Registrar</button>
+  <button type="button" data-pantalla="clientes">📊 Clientes</button>
+  <button type="button" data-pantalla="mensajes">💬 Mensajes</button>
+</nav>
+
 <main>
-  <h1>📋 Registro de clientes</h1>
 
-  <label for="nombre">Nombre (*)</label>
-  <input id="nombre" type="text" autocomplete="off">
+  <!-- ===================== PANTALLA 1: REGISTRAR ===================== -->
+  <section id="pantalla-registro" class="pantalla">
+    <h2>Registrar cliente</h2>
 
-  <label for="empresa">Empresa (opcional)</label>
-  <input id="empresa" type="text" autocomplete="off">
-  <p class="ayuda">Si lo dejas vacío, en la hoja se escribe "N.A."</p>
+    <label for="nombre">Nombre (obligatorio)</label>
+    <input id="nombre" type="text" autocomplete="off">
 
-  <label for="categoria">Categoría (*)</label>
-  <select id="categoria">
-    <option value="">Seleccionar...</option>
-    <option>Cliente final</option>
-    <option>Vivero</option>
-    <option>Paisajista</option>
-    <option>Jardinero</option>
-    <option>Arquitecto</option>
-    <option>Otro</option>
-  </select>
+    <label for="empresa">Empresa a la que pertenece (opcional)</label>
+    <input id="empresa" type="text" autocomplete="off">
+    <p class="ayuda">Si lo dejas vacío, en la hoja se escribe "N.A."</p>
 
-  <label for="departamento">Departamento (*)</label>
-  <select id="departamento">
-    <option value="">Seleccionar...</option>
-    <option>Beni</option>
-    <option>Chuquisaca</option>
-    <option>Cochabamba</option>
-    <option>La Paz</option>
-    <option>Oruro</option>
-    <option>Pando</option>
-    <option>Potosí</option>
-    <option>Santa Cruz</option>
-    <option>Tarija</option>
-  </select>
+    <label for="categoria">Categoría (opcional)</label>
+    <select id="categoria">
+      <option value="">Seleccionar...</option>
+      <option>Cliente final</option>
+      <option>Vivero</option>
+      <option>Paisajista</option>
+      <option>Jardinero</option>
+      <option>Arquitecto</option>
+      <option>Otro</option>
+    </select>
 
-  <label>Ubicación (*)</label>
-  <button id="btnUbicacion" type="button">📍 Tomar ubicación</button>
+    <label for="departamento">Departamento de Bolivia (opcional)</label>
+    <select id="departamento">
+      <option value="">Seleccionar...</option>
+      <option>Beni</option>
+      <option>Chuquisaca</option>
+      <option>Cochabamba</option>
+      <option>La Paz</option>
+      <option>Oruro</option>
+      <option>Pando</option>
+      <option>Potosí</option>
+      <option>Santa Cruz</option>
+      <option>Tarija</option>
+    </select>
 
-  <!-- Opción para cuando NO estás en el lugar exacto -->
-  <div class="caja-enlace">
-    <label for="enlaceMapa">¿No estás en el lugar? Pega un enlace de Google Maps</label>
-    <input id="enlaceMapa" type="text" autocomplete="off" placeholder="https://www.google.com/maps/... o -17.7833, -63.1821">
-    <p class="ayuda">Sirve el enlace largo o las coordenadas. Los enlaces cortos (maps.app.goo.gl) no se pueden leer.</p>
-    <button id="btnEnlace" type="button">🔗 Usar enlace</button>
-  </div>
+    <label>Ubicación (obligatoria)</label>
+    <button id="btnUbicacion" type="button">📍 Tomar ubicación</button>
 
-  <div id="textoUbicacion">Sin ubicación registrada.</div>
+    <!-- Opción para cuando NO estás en el lugar exacto -->
+    <div class="caja-enlace">
+      <label for="enlaceMapa">¿No estás en el lugar? Pega un enlace de Google Maps</label>
+      <input id="enlaceMapa" type="text" autocomplete="off" placeholder="https://www.google.com/maps/... o -17.7833, -63.1821">
+      <p class="ayuda">Sirve el enlace largo, el enlace corto (maps.app.goo.gl, necesita internet) o coordenadas.</p>
+      <button id="btnEnlace" type="button">🔗 Usar enlace</button>
+    </div>
 
-  <label for="direccion">Dirección (opcional)</label>
-  <input id="direccion" type="text" autocomplete="off">
+    <div id="textoUbicacion">Aún no hay ubicación.</div>
 
-  <label for="telefono">Teléfono (*)</label>
-  <input id="telefono" type="tel" inputmode="numeric" autocomplete="off">
+    <label for="direccion">Dirección (opcional)</label>
+    <input id="direccion" type="text" autocomplete="off">
 
-  <label for="observaciones">Observaciones (opcional)</label>
-  <textarea id="observaciones"></textarea>
+    <label for="telefono">Teléfono / celular (obligatorio)</label>
+    <input id="telefono" type="tel" inputmode="numeric" autocomplete="off">
 
-  <p class="ayuda">El código del cliente se asigna solo al guardar.</p>
-  <button id="btnGuardar" type="button">💾 Guardar</button>
+    <label for="observaciones">Observaciones (opcional)</label>
+    <textarea id="observaciones"></textarea>
 
-  <div id="mensaje"></div>
+    <p class="ayuda">El código del cliente se asigna solo al guardar.</p>
+    <button id="btnGuardar" type="button">💾 Guardar</button>
 
-  <div id="estado">
-    <p id="estadoConexion"></p>
-    <p>Registros pendientes de enviar: <b id="contadorPendientes">0</b></p>
-    <p id="ultimoCodigo"></p>
-    <button id="btnEnviar" class="secundario" type="button">Enviar ahora</button>
-    <button id="btnInstalar" class="secundario" type="button" style="display:none">📲 Instalar app</button>
-  </div>
+    <div id="mensaje" class="msg"></div>
+
+    <div id="estado">
+      <p id="estadoConexion"></p>
+      <p>Registros pendientes de enviar: <b id="contadorPendientes">0</b></p>
+      <p id="ultimoCodigo"></p>
+      <button id="btnEnviar" class="secundario" type="button">Enviar ahora</button>
+      <button id="btnInstalar" class="secundario" type="button" style="display:none">📲 Instalar app</button>
+      <button id="btnCambiarClave" class="gris" type="button">🔑 Cambiar clave</button>
+    </div>
+  </section>
+
+  <!-- ===================== PANTALLA 2: CLIENTES (TABLERO) ===================== -->
+  <section id="pantalla-clientes" class="pantalla" hidden>
+    <h2>Clientes</h2>
+
+    <input id="buscador" type="search" autocomplete="off"
+           placeholder="🔍 Buscar por nombre, empresa, teléfono, código...">
+
+    <div class="filtros">
+      <select id="filtroCategoria" aria-label="Filtrar por categoría">
+        <option value="">Todas las categorías</option>
+        <option>Cliente final</option>
+        <option>Vivero</option>
+        <option>Paisajista</option>
+        <option>Jardinero</option>
+        <option>Arquitecto</option>
+        <option>Otro</option>
+        <option value="__sin">Sin categoría</option>
+      </select>
+      <select id="filtroDepartamento" aria-label="Filtrar por departamento">
+        <option value="">Todos los departamentos</option>
+        <option>Beni</option>
+        <option>Chuquisaca</option>
+        <option>Cochabamba</option>
+        <option>La Paz</option>
+        <option>Oruro</option>
+        <option>Pando</option>
+        <option>Potosí</option>
+        <option>Santa Cruz</option>
+        <option>Tarija</option>
+        <option value="__sin">Sin departamento</option>
+      </select>
+    </div>
+    <button id="btnLimpiarFiltros" class="chico claro" type="button" style="display:none">✖ Quitar búsqueda y filtros</button>
+
+    <label for="plantillaElegida">Mensaje de WhatsApp</label>
+    <select id="plantillaElegida">
+      <option value="">Sin mensaje (solo abrir el chat)</option>
+    </select>
+    <p id="vistaPlantilla" class="ayuda"></p>
+
+    <div class="barra-info">
+      <span id="resumen"></span>
+      <button id="btnActualizar" class="chico secundario" type="button">🔄 Actualizar</button>
+    </div>
+
+    <div id="mensajeClientes" class="msg"></div>
+    <div id="listaClientes"></div>
+    <button id="btnMas" class="secundario" type="button" style="display:none">Mostrar más</button>
+  </section>
+
+  <!-- ===================== PANTALLA 3: MENSAJES PLANTILLA ===================== -->
+  <section id="pantalla-mensajes" class="pantalla" hidden>
+    <h2>Mensajes plantilla</h2>
+    <p class="ayuda">Escribe {nombre} donde quieras que aparezca el nombre del cliente. Ejemplo: "Hola {nombre}, te escribo de Terrana Plus..."</p>
+
+    <label for="plantillaTitulo">Título corto</label>
+    <input id="plantillaTitulo" type="text" maxlength="40" autocomplete="off" placeholder="Ej: Saludo, Promo, Seguimiento">
+
+    <label for="plantillaTexto">Mensaje</label>
+    <textarea id="plantillaTexto"></textarea>
+
+    <button id="btnGuardarPlantilla" type="button">💾 Guardar mensaje</button>
+    <button id="btnCancelarPlantilla" class="gris" type="button" style="display:none">Cancelar edición</button>
+
+    <div id="mensajePlantillas" class="msg"></div>
+    <div id="listaPlantillas"></div>
+  </section>
+
 </main>
 
 <script>
@@ -124,45 +306,143 @@
    PEGA AQUÍ LA URL DE TU APPS SCRIPT
    (la que termina en /exec, se obtiene en: Implementar → Aplicación web)
    ===================================================================== */
-const URL_SCRIPT = "https://script.google.com/macros/s/AKfycbwoZKqiyE-bJaAEDcqa_VRWDnK_riZfI-7rRUOd4RXrtq2vp6yXaGAXDYr9c0Eq1XuXNQ/exec";
+const URL_SCRIPT = "PEGA AQUÍ LA URL DE TU APPS SCRIPT";
 
-/* =====================================================================
-   CLAVE: debe ser IGUAL a la CLAVE que pongas en Code.gs.
-   Si no coincide, la hoja rechaza los registros.
-   (Es un filtro simple: el código es público, así que no es secreto total.)
-   ===================================================================== */
-const CLAVE = "cambia-esta-clave";
+/* La clave de acceso YA NO está en este archivo (GitHub es público).
+   Cada persona la escribe una vez en su celular y se guarda ahí.
+   La clave verdadera vive solo en Code.gs (dentro de Apps Script). */
 
-// Nombre con el que guardamos la lista de registros pendientes en el celular.
+// Nombres con los que guardamos datos en el celular (localStorage).
 const CLAVE_PENDIENTES = "clientes_pendientes";
+const CLAVE_GUARDADA = "clave_acceso";
+const CACHE_CLIENTES = "cache_clientes";
+const CACHE_PLANTILLAS = "cache_plantillas";
+const PLANTILLA_ELEGIDA = "plantilla_elegida";
 
-// Aquí guardamos la ubicación elegida: { lat, lng, precision, origen }.
-// origen es "GPS" o "Enlace". Null = aún no hay ubicación.
-let ubicacion = null;
+// Cuántos clientes se dibujan a la vez (el botón "Mostrar más" agrega otros).
+const POR_PAGINA = 30;
 
-// Evita enviar dos veces al mismo tiempo.
-let enviando = false;
+// Cada categoría usa uno de los colores del mulch Terrana.
+const COLOR_CATEGORIA = {
+  "Cliente final": "mostaza", "Vivero": "naranja", "Paisajista": "terracota",
+  "Jardinero": "cafe", "Arquitecto": "plomo", "Otro": "gris"
+};
 
-// Códigos que la hoja nos devolvió: { idDelRegistro: "CLI-0001" }.
-const codigosRecibidos = {};
+// ---- Estado de la app (variables que cambian mientras se usa) ----
+let ubicacion = null;          // { lat, lng, precision, origen } o null
+let enviando = false;          // evita enviar dos veces al mismo tiempo
+const codigosRecibidos = {};   // { idRegistro: "CLI-0001" }
+let ultimoErrorHoja = "";      // último error devuelto por la hoja
+let pantallaActual = "registro";
 
-// Último mensaje de error que devolvió la hoja (para mostrarlo al usuario).
-let ultimoErrorHoja = "";
+let clientes = [];             // lista que viene de la hoja
+let limite = POR_PAGINA;       // cuántos clientes se muestran
+let editandoId = null;         // cliente cuyo comentario se está editando
+let borrador = "";             // texto del comentario mientras se edita
 
-// Atajo para buscar un elemento por su id.
+let plantillas = [];           // mensajes plantilla
+let plantillaElegida = localStorage.getItem(PLANTILLA_ELEGIDA) || "";
+let editandoPlantillaId = null;
+let borrandoPlantillaId = null;
+
+
+/* ====================== UTILIDADES ====================== */
 function el(id) { return document.getElementById(id); }
 
+// Convierte texto a "seguro" para ponerlo dentro de HTML (evita que un nombre
+// con símbolos < > rompa la pantalla).
+function esc(texto) {
+  return String(texto == null ? "" : texto)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
 
-/* ---------- MENSAJES EN PANTALLA (sin alert) ---------- */
-// tipo puede ser: "ok", "error" o "aviso" (define el color).
-function mostrarMensaje(texto, tipo) {
-  const caja = el("mensaje");
+// Minúsculas y sin tildes, para que "Potosi" encuentre "Potosí".
+function normalizar(texto) {
+  return String(texto || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
+// Lee una lista guardada en el celular (o [] si no hay o está dañada).
+function leerLista(nombre) {
+  try { return JSON.parse(localStorage.getItem(nombre)) || []; } catch (e) { return []; }
+}
+
+// tipo: "ok", "error" o "aviso". idCaja: en qué pantalla mostrarlo.
+function mostrarMensaje(texto, tipo, idCaja) {
+  const caja = el(idCaja || "mensaje");
   caja.textContent = texto;
-  caja.className = tipo;
+  caja.className = "msg " + tipo;
+}
+function ocultarMensaje(idCaja) { el(idCaja || "mensaje").className = "msg"; }
+
+
+/* ====================== CLAVE DE ACCESO ====================== */
+function obtenerClave() { return localStorage.getItem(CLAVE_GUARDADA) || ""; }
+
+function pedirClave(aviso) {
+  el("textoClave").textContent = aviso || "";
+  el("entradaClave").value = "";
+  el("pantallaClave").hidden = false;
+  el("entradaClave").focus();
+}
+
+function guardarClave() {
+  const valor = el("entradaClave").value.trim();
+  if (!valor) return;
+  localStorage.setItem(CLAVE_GUARDADA, valor);
+  el("pantallaClave").hidden = true;
+  enviarPendientes();
+  mostrarPantalla(pantallaActual); // recarga lo que estaba abierto
+}
+
+// La hoja dijo que la clave está mal: se borra y se vuelve a pedir.
+function claveIncorrecta() {
+  localStorage.removeItem(CLAVE_GUARDADA);
+  pedirClave("La clave es incorrecta. Escríbela de nuevo.");
 }
 
 
-/* ---------- MOSTRAR LA UBICACIÓN ELEGIDA ---------- */
+/* ====================== COMUNICACIÓN CON APPS SCRIPT ====================== */
+// Todas las llamadas a la hoja pasan por aquí. Agrega la clave y devuelve la respuesta.
+async function pedirAlScript(datos) {
+  if (URL_SCRIPT.indexOf("script.google.com") === -1) {
+    throw new Error("Falta configurar la URL_SCRIPT en index.html.");
+  }
+  datos.clave = obtenerClave();
+
+  const respuesta = await fetch(URL_SCRIPT, {
+    method: "POST",
+    // IMPORTANTE: se usa "text/plain" y NO "application/json".
+    // Con "application/json" el navegador hace antes una consulta OPTIONS
+    // (CORS) y Apps Script no la responde, así que bloquea el envío.
+    // Con "text/plain" no hay consulta previa y el envío funciona.
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(datos)
+  });
+  const resultado = await respuesta.json();
+
+  if (!resultado.ok && resultado.mensaje === "Clave incorrecta.") claveIncorrecta();
+  return resultado;
+}
+
+
+/* ====================== PESTAÑAS ====================== */
+function mostrarPantalla(nombre) {
+  pantallaActual = nombre;
+  document.querySelectorAll(".pantalla").forEach(function (p) {
+    p.hidden = (p.id !== "pantalla-" + nombre);
+  });
+  document.querySelectorAll("#pestanas button").forEach(function (b) {
+    b.classList.toggle("activa", b.dataset.pantalla === nombre);
+  });
+  if (nombre === "clientes") { cargarPlantillas(); cargarClientes(); }
+  if (nombre === "mensajes") { cargarPlantillas(); }
+}
+
+
+/* ====================== PANTALLA 1: REGISTRAR ====================== */
+
+/* ---------- Mostrar la ubicación elegida ---------- */
 function mostrarUbicacion() {
   let texto;
   if (ubicacion.origen === "GPS") {
@@ -173,7 +453,6 @@ function mostrarUbicacion() {
   el("textoUbicacion").textContent =
     texto + "\n" + ubicacion.lat.toFixed(6) + ", " + ubicacion.lng.toFixed(6);
 }
-
 
 /* ---------- GPS ---------- */
 function tomarUbicacion() {
@@ -206,7 +485,7 @@ function ubicacionExitosa(posicion) {
   if (precision > 50) {
     mostrarMensaje("Precisión baja, intenta al aire libre. Puedes tomar la ubicación de nuevo.", "aviso");
   } else {
-    el("mensaje").className = ""; // oculta mensajes anteriores
+    ocultarMensaje();
   }
 }
 
@@ -227,16 +506,15 @@ function ubicacionFallida(error) {
   }
 }
 
-
-/* ---------- UBICACIÓN DESDE UN ENLACE DE GOOGLE MAPS ---------- */
+/* ---------- Ubicación desde un enlace de Google Maps ---------- */
 // Busca latitud y longitud dentro de un texto. Devuelve { lat, lng } o null.
-// Se prueban varios formatos, del más exacto al menos exacto:
-//   1) !3d-17.78!4d-63.18  → el punto marcado (el más exacto)
+// Formatos, del más exacto al menos exacto:
+//   1) !3d-17.78!4d-63.18  → el punto marcado
 //   2) ?q=-17.78,-63.18    → también ll=, query=, destination=
 //   3) @-17.78,-63.18,15z  → el centro del mapa en pantalla
 //   4) -17.78, -63.18      → coordenadas escritas a mano
 function leerCoordenadas(texto) {
-  try { texto = decodeURIComponent(texto); } catch (e) { /* si falla, usamos el texto tal cual */ }
+  try { texto = decodeURIComponent(texto); } catch (e) { /* usamos el texto tal cual */ }
 
   const numero = "(-?\\d+\\.?\\d*)";
   const formatos = [
@@ -253,30 +531,58 @@ function leerCoordenadas(texto) {
   return null;
 }
 
-function usarEnlace() {
-  const texto = el("enlaceMapa").value.trim();
+// Un enlace corto (maps.app.goo.gl/...) solo "redirige". El navegador no puede
+// seguir esa redirección (CORS), pero Apps Script sí: se la pedimos a él.
+async function resolverEnlaceCorto(enlace) {
+  if (!navigator.onLine) {
+    mostrarMensaje("Para leer un enlace corto necesitas internet. " +
+      "Sin internet, pega las coordenadas (ejemplo: -17.7833, -63.1821).", "error");
+    return null;
+  }
+  try {
+    const resultado = await pedirAlScript({ accion: "resolverEnlace", enlace: enlace });
 
+    if (!resultado.ok) {
+      mostrarMensaje("No se pudo leer el enlace corto: " + resultado.mensaje, "error");
+      return null;
+    }
+    const coordenadas = leerCoordenadas(resultado.url) || leerCoordenadas(resultado.texto || "");
+    if (!coordenadas) {
+      mostrarMensaje("No pude sacar las coordenadas de ese enlace corto. Abre el enlace en " +
+        "Google Maps, mantén presionado el punto, copia las coordenadas y pégalas aquí.", "error");
+    }
+    return coordenadas;
+  } catch (e) {
+    mostrarMensaje("No se pudo leer el enlace corto (¿mala señal?). Intenta de nuevo.", "error");
+    return null;
+  }
+}
+
+async function usarEnlace() {
+  const texto = el("enlaceMapa").value.trim();
   if (!texto) {
     mostrarMensaje("Pega primero un enlace de Google Maps o las coordenadas.", "error");
     return;
   }
 
-  const coordenadas = leerCoordenadas(texto);
+  let coordenadas = leerCoordenadas(texto);
+  const esCorto = /goo\.gl|maps\.app/i.test(texto);
+
+  if (!coordenadas && esCorto) {
+    el("btnEnlace").disabled = true;
+    mostrarMensaje("Leyendo el enlace corto...", "aviso");
+    coordenadas = await resolverEnlaceCorto(texto);
+    el("btnEnlace").disabled = false;
+    if (!coordenadas) return; // resolverEnlaceCorto ya mostró el motivo
+  }
 
   if (!coordenadas) {
-    if (/goo\.gl|maps\.app/i.test(texto)) {
-      mostrarMensaje("Los enlaces cortos no se pueden leer. En Google Maps mantén presionado " +
-        "el punto en el mapa, copia las coordenadas que aparecen (ejemplo: -17.7833, -63.1821) " +
-        "y pégalas aquí. También sirve el enlace largo de la barra de direcciones en Chrome.", "error");
-    } else {
-      mostrarMensaje("No encontré coordenadas en ese texto. Prueba con el enlace largo o con " +
-        "coordenadas como: -17.7833, -63.1821", "error");
-    }
+    mostrarMensaje("No encontré coordenadas en ese texto. Prueba con el enlace de Google Maps " +
+      "o con coordenadas como: -17.7833, -63.1821", "error");
     return;
   }
 
-  // Revisión simple: Bolivia está entre estas latitudes y longitudes.
-  // Si las coordenadas caen fuera, casi seguro hay un error (por ejemplo, orden invertido).
+  // Bolivia está entre estas latitudes y longitudes. Si caen fuera, casi seguro es un error.
   const dentroDeBolivia =
     coordenadas.lat >= -23 && coordenadas.lat <= -9 &&
     coordenadas.lng >= -70 && coordenadas.lng <= -57;
@@ -285,26 +591,14 @@ function usarEnlace() {
     return;
   }
 
-  ubicacion = {
-    lat: coordenadas.lat,
-    lng: coordenadas.lng,
-    precision: null,   // un enlace no tiene precisión de GPS
-    origen: "Enlace"
-  };
+  ubicacion = { lat: coordenadas.lat, lng: coordenadas.lng, precision: null, origen: "Enlace" };
   el("enlaceMapa").value = "";
   mostrarUbicacion();
   mostrarMensaje("Ubicación tomada desde el enlace ✔️", "ok");
 }
 
-
-/* ---------- LISTA DE PENDIENTES (localStorage) ---------- */
-function leerPendientes() {
-  try {
-    return JSON.parse(localStorage.getItem(CLAVE_PENDIENTES)) || [];
-  } catch (e) {
-    return []; // si el dato estuviera dañado, empezamos con lista vacía
-  }
-}
+/* ---------- Lista de pendientes (localStorage) ---------- */
+function leerPendientes() { return leerLista(CLAVE_PENDIENTES); }
 
 function guardarPendientes(lista) {
   localStorage.setItem(CLAVE_PENDIENTES, JSON.stringify(lista));
@@ -320,17 +614,16 @@ function crearId() {
   return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
 }
 
-
-/* ---------- GUARDAR ---------- */
+/* ---------- Guardar ---------- */
 async function guardarRegistro() {
   const nombre = el("nombre").value.trim();
+  const telefono = el("telefono").value.trim();
 
   if (!nombre) {
     mostrarMensaje("Escribe el nombre del cliente.", "error");
     el("nombre").focus();
     return;
   }
-  const telefono = el("telefono").value.trim();
   if (!telefono) {
     mostrarMensaje("Escribe el teléfono o celular del cliente.", "error");
     el("telefono").focus();
@@ -384,26 +677,23 @@ async function guardarRegistro() {
 }
 
 function limpiarFormulario() {
-  el("nombre").value = "";
-  el("empresa").value = "";
-  el("categoria").value = "";
-  el("departamento").value = "";
-  el("direccion").value = "";
-  el("telefono").value = "";
-  el("observaciones").value = "";
-  el("enlaceMapa").value = "";
+  ["nombre", "empresa", "categoria", "departamento", "direccion",
+   "telefono", "observaciones", "enlaceMapa"].forEach(function (id) { el(id).value = ""; });
   ubicacion = null;
   el("btnUbicacion").textContent = "📍 Tomar ubicación";
   el("textoUbicacion").textContent = "Aún no hay ubicación.";
 }
 
-
-/* ---------- ENVIAR A APPS SCRIPT ---------- */
+/* ---------- Enviar pendientes a Apps Script ---------- */
 async function enviarPendientes() {
   if (enviando) return; // ya hay un envío en curso
 
   if (URL_SCRIPT.indexOf("script.google.com") === -1) {
     mostrarMensaje("Falta configurar la URL_SCRIPT en index.html.", "error");
+    return;
+  }
+  if (!obtenerClave()) {
+    pedirClave("Escribe la clave de acceso para poder enviar los registros.");
     return;
   }
 
@@ -413,19 +703,7 @@ async function enviarPendientes() {
 
   for (const registro of lista) {
     try {
-      // Se agrega la clave solo al enviar (no se guarda en la lista del celular).
-      registro.clave = CLAVE;
-
-      const respuesta = await fetch(URL_SCRIPT, {
-        method: "POST",
-        // IMPORTANTE: se usa "text/plain" y NO "application/json".
-        // Con "application/json" el navegador hace antes una consulta OPTIONS
-        // (CORS) y Apps Script no la responde, así que bloquea el envío.
-        // Con "text/plain" no hay consulta previa y el envío funciona.
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(registro)
-      });
-      const resultado = await respuesta.json();
+      const resultado = await pedirAlScript(registro);
 
       if (resultado.ok) {
         codigosRecibidos[registro.id] = resultado.codigo;
@@ -446,16 +724,289 @@ async function enviarPendientes() {
   actualizarEstado();
 }
 
-
-/* ---------- ESTADO (conexión y pendientes) ---------- */
+/* ---------- Estado (conexión y pendientes) ---------- */
 function actualizarEstado() {
-  el("estadoConexion").textContent =
-    navigator.onLine ? "✅ Conectado" : "⚠️ Sin internet";
+  el("estadoConexion").textContent = navigator.onLine ? "✅ Conectado" : "⚠️ Sin internet";
   el("contadorPendientes").textContent = leerPendientes().length;
 }
 
 
-/* ---------- BOTÓN "INSTALAR APP" ---------- */
+/* ====================== PANTALLA 2: CLIENTES (TABLERO) ====================== */
+
+async function cargarClientes() {
+  // Mientras llega la respuesta, mostramos lo último que se guardó en el celular.
+  if (clientes.length === 0) clientes = leerLista(CACHE_CLIENTES);
+  el("resumen").textContent = "Cargando...";
+  dibujarClientes();
+
+  try {
+    const resultado = await pedirAlScript({ accion: "listarClientes" });
+    if (resultado.ok) {
+      clientes = resultado.clientes;
+      localStorage.setItem(CACHE_CLIENTES, JSON.stringify(clientes));
+      ocultarMensaje("mensajeClientes");
+    } else {
+      mostrarMensaje("La hoja respondió: " + resultado.mensaje, "error", "mensajeClientes");
+    }
+  } catch (e) {
+    mostrarMensaje("Sin conexión: se muestran los últimos datos guardados en este celular.", "aviso", "mensajeClientes");
+  }
+  dibujarClientes();
+}
+
+// Deja solo dígitos y arma el número para WhatsApp. En Bolivia un celular
+// tiene 8 dígitos, así que se le antepone 591. Devuelve "" si no sirve.
+function numeroWhatsapp(telefono) {
+  let digitos = String(telefono || "").split(/[\/,;]/)[0].replace(/\D/g, "");
+  digitos = digitos.replace(/^00/, "");
+  if (digitos.length === 8) digitos = "591" + digitos;
+  return digitos.length >= 11 ? digitos : "";
+}
+
+// Texto del mensaje plantilla elegido, con {nombre} reemplazado por el cliente.
+function textoParaCliente(cliente) {
+  const plantilla = plantillas.find(function (p) { return p.id === plantillaElegida; });
+  if (!plantilla) return "";
+  return plantilla.mensaje.replace(/\{nombre\}/gi, cliente.nombre);
+}
+
+function botonContacto(cliente) {
+  const numero = numeroWhatsapp(cliente.telefono);
+  if (!numero) {
+    // Teléfono fijo o número incompleto: solo se puede llamar.
+    const soloDigitos = String(cliente.telefono || "").replace(/[^\d+]/g, "");
+    return '<a class="btn-contacto fijo" href="tel:' + esc(soloDigitos) + '">📞 ' + esc(cliente.telefono) + '</a>';
+  }
+  const texto = textoParaCliente(cliente);
+  const enlace = "https://wa.me/" + numero + (texto ? "?text=" + encodeURIComponent(texto) : "");
+  return '<a class="btn-contacto" href="' + enlace + '" target="_blank" rel="noopener">💬 ' +
+         esc(cliente.telefono) + ' · WhatsApp</a>';
+}
+
+function tarjetaCliente(c) {
+  const color = COLOR_CATEGORIA[c.categoria] || "gris";
+  const detalles = [c.empresa !== "N.A." ? c.empresa : "", c.departamento, c.codigo]
+    .filter(Boolean).map(esc).join(" · ");
+
+  let comentario;
+  if (editandoId === c.id) {
+    comentario =
+      '<textarea id="areaComentario" data-id="' + esc(c.id) + '">' + esc(borrador) + '</textarea>' +
+      '<button class="chico" type="button" data-accion="guardarComentario" data-id="' + esc(c.id) + '">💾 Guardar</button>' +
+      '<button class="chico gris" type="button" data-accion="cancelarComentario">Cancelar</button>';
+  } else {
+    comentario =
+      '<p class="comentario">' + (c.observaciones ? esc(c.observaciones) : '<i>Sin comentarios</i>') + '</p>' +
+      '<button class="chico claro" type="button" data-accion="editarComentario" data-id="' + esc(c.id) + '">✏️ Editar comentario</button>';
+  }
+
+  return '<article class="tarjeta c-' + color + '">' +
+    '<div class="cabeza"><div><h3>' + esc(c.nombre) + '</h3><div class="sub">' + detalles + '</div></div>' +
+    '<span class="etiqueta c-' + color + '">' + esc(c.categoria || "Sin categoría") + '</span></div>' +
+    botonContacto(c) +
+    '<div class="comentarios"><b>Comentarios</b>' + comentario + '</div>' +
+    '</article>';
+}
+
+// Si hay un comentario abierto, guarda lo que se alcanzó a escribir
+// (así no se pierde al buscar o cambiar el mensaje).
+function guardarBorrador() {
+  const area = el("areaComentario");
+  if (area && area.dataset.id === editandoId) borrador = area.value;
+}
+
+function dibujarClientes() {
+  guardarBorrador();
+
+  // El buscador exige que aparezcan TODAS las palabras escritas.
+  const palabras = normalizar(el("buscador").value).split(/\s+/).filter(Boolean);
+  const filtroCat = el("filtroCategoria").value;
+  const filtroDep = el("filtroDepartamento").value;
+
+  const filtrados = clientes.filter(function (c) {
+    // 1) Filtros de las listas ("__sin" = clientes que no tienen ese dato)
+    if (filtroCat && (filtroCat === "__sin" ? c.categoria !== "" : c.categoria !== filtroCat)) return false;
+    if (filtroDep && (filtroDep === "__sin" ? c.departamento !== "" : c.departamento !== filtroDep)) return false;
+
+    // 2) Palabras del buscador
+    const texto = normalizar([c.codigo, c.nombre, c.empresa, c.categoria,
+      c.departamento, c.telefono, c.observaciones].join(" "));
+    return palabras.every(function (p) { return texto.indexOf(p) !== -1; });
+  });
+
+  // El botón para quitar filtros solo aparece cuando hay algo aplicado.
+  el("btnLimpiarFiltros").style.display =
+    (palabras.length || filtroCat || filtroDep) ? "inline-block" : "none";
+  const visibles = filtrados.slice(0, limite);
+
+  el("resumen").textContent = filtrados.length + " de " + clientes.length + " clientes" +
+    (filtrados.length > visibles.length ? " (mostrando " + visibles.length + ")" : "");
+  el("listaClientes").innerHTML = visibles.map(tarjetaCliente).join("") ||
+    '<p class="vacio">No hay clientes para mostrar.</p>';
+  el("btnMas").style.display = filtrados.length > visibles.length ? "block" : "none";
+}
+
+async function guardarComentario(id) {
+  const texto = el("areaComentario").value.trim();
+  borrador = texto; // por si falla, no se pierde lo escrito
+  try {
+    const resultado = await pedirAlScript({ accion: "editarComentario", id: id, observaciones: texto });
+    if (resultado.ok) {
+      const cliente = clientes.find(function (c) { return c.id === id; });
+      if (cliente) cliente.observaciones = texto;
+      localStorage.setItem(CACHE_CLIENTES, JSON.stringify(clientes));
+      editandoId = null;
+      dibujarClientes();
+      mostrarMensaje("Comentario guardado ✔️", "ok", "mensajeClientes");
+    } else {
+      mostrarMensaje("No se guardó: " + resultado.mensaje, "error", "mensajeClientes");
+    }
+  } catch (e) {
+    mostrarMensaje("Necesitas internet para guardar el comentario. Lo que escribiste sigue ahí.", "error", "mensajeClientes");
+  }
+}
+
+// Un solo "oyente" para todos los botones de las tarjetas.
+el("listaClientes").addEventListener("click", function (evento) {
+  const boton = evento.target.closest("[data-accion]");
+  if (!boton) return;
+  const accion = boton.dataset.accion;
+  const id = boton.dataset.id;
+
+  if (accion === "editarComentario") {
+    const cliente = clientes.find(function (c) { return c.id === id; });
+    editandoId = id;
+    borrador = cliente ? cliente.observaciones : "";
+    dibujarClientes();
+    if (el("areaComentario")) el("areaComentario").focus();
+  } else if (accion === "cancelarComentario") {
+    editandoId = null;
+    dibujarClientes();
+  } else if (accion === "guardarComentario") {
+    guardarComentario(id);
+  }
+});
+
+
+/* ====================== PANTALLA 3: MENSAJES PLANTILLA ====================== */
+
+async function cargarPlantillas() {
+  if (plantillas.length === 0) plantillas = leerLista(CACHE_PLANTILLAS);
+  dibujarPlantillas();
+
+  try {
+    const resultado = await pedirAlScript({ accion: "listarPlantillas" });
+    if (resultado.ok) {
+      plantillas = resultado.plantillas;
+      localStorage.setItem(CACHE_PLANTILLAS, JSON.stringify(plantillas));
+    }
+  } catch (e) { /* sin internet: seguimos con las guardadas */ }
+  dibujarPlantillas();
+}
+
+function dibujarPlantillas() {
+  // Lista de la pantalla "Mensajes"
+  el("listaPlantillas").innerHTML = plantillas.map(function (p) {
+    const confirmando = (borrandoPlantillaId === p.id);
+    return '<article class="plantilla"><h3>' + esc(p.titulo) + '</h3><p>' + esc(p.mensaje) + '</p>' +
+      '<button class="chico claro" type="button" data-accion="editarPlantilla" data-id="' + esc(p.id) + '">✏️ Editar</button>' +
+      '<button class="chico ' + (confirmando ? '' : 'gris') + '" type="button" data-accion="borrarPlantilla" data-id="' + esc(p.id) + '">' +
+      (confirmando ? '¿Seguro? Toca otra vez' : '🗑️ Borrar') + '</button></article>';
+  }).join("") || '<p class="vacio">Aún no hay mensajes. Crea el primero arriba.</p>';
+
+  // Selector de la pantalla "Clientes"
+  const existe = plantillas.some(function (p) { return p.id === plantillaElegida; });
+  if (!existe) plantillaElegida = "";
+  el("plantillaElegida").innerHTML =
+    '<option value="">Sin mensaje (solo abrir el chat)</option>' +
+    plantillas.map(function (p) {
+      return '<option value="' + esc(p.id) + '"' + (p.id === plantillaElegida ? " selected" : "") + '>' + esc(p.titulo) + '</option>';
+    }).join("");
+
+  const elegida = plantillas.find(function (p) { return p.id === plantillaElegida; });
+  el("vistaPlantilla").textContent = elegida ? "Se enviará: " + elegida.mensaje : "";
+
+  dibujarClientes(); // los botones de WhatsApp llevan el mensaje elegido
+}
+
+async function guardarPlantilla() {
+  const titulo = el("plantillaTitulo").value.trim();
+  const mensaje = el("plantillaTexto").value.trim();
+
+  if (!titulo || !mensaje) {
+    mostrarMensaje("Escribe un título corto y el mensaje.", "error", "mensajePlantillas");
+    return;
+  }
+  try {
+    const resultado = await pedirAlScript({
+      accion: "guardarPlantilla", idPlantilla: editandoPlantillaId, titulo: titulo, mensaje: mensaje
+    });
+    if (resultado.ok) {
+      cancelarEdicionPlantilla();
+      mostrarMensaje("Mensaje guardado ✔️", "ok", "mensajePlantillas");
+      await cargarPlantillas();
+    } else {
+      mostrarMensaje("No se guardó: " + resultado.mensaje, "error", "mensajePlantillas");
+    }
+  } catch (e) {
+    mostrarMensaje("Necesitas internet para guardar mensajes.", "error", "mensajePlantillas");
+  }
+}
+
+function cancelarEdicionPlantilla() {
+  editandoPlantillaId = null;
+  el("plantillaTitulo").value = "";
+  el("plantillaTexto").value = "";
+  el("btnCancelarPlantilla").style.display = "none";
+  el("btnGuardarPlantilla").textContent = "💾 Guardar mensaje";
+}
+
+async function borrarPlantilla(id) {
+  try {
+    const resultado = await pedirAlScript({ accion: "borrarPlantilla", idPlantilla: id });
+    borrandoPlantillaId = null;
+    if (resultado.ok) {
+      mostrarMensaje("Mensaje borrado.", "ok", "mensajePlantillas");
+      await cargarPlantillas();
+    } else {
+      mostrarMensaje("No se borró: " + resultado.mensaje, "error", "mensajePlantillas");
+      dibujarPlantillas();
+    }
+  } catch (e) {
+    borrandoPlantillaId = null;
+    mostrarMensaje("Necesitas internet para borrar mensajes.", "error", "mensajePlantillas");
+    dibujarPlantillas();
+  }
+}
+
+el("listaPlantillas").addEventListener("click", function (evento) {
+  const boton = evento.target.closest("[data-accion]");
+  if (!boton) return;
+  const id = boton.dataset.id;
+
+  if (boton.dataset.accion === "editarPlantilla") {
+    const p = plantillas.find(function (x) { return x.id === id; });
+    if (!p) return;
+    editandoPlantillaId = id;
+    el("plantillaTitulo").value = p.titulo;
+    el("plantillaTexto").value = p.mensaje;
+    el("btnGuardarPlantilla").textContent = "💾 Guardar cambios";
+    el("btnCancelarPlantilla").style.display = "block";
+    el("plantillaTitulo").focus();
+    window.scrollTo(0, 0);
+  } else if (boton.dataset.accion === "borrarPlantilla") {
+    // Dos toques para borrar: el primero pide confirmación.
+    if (borrandoPlantillaId === id) {
+      borrarPlantilla(id);
+    } else {
+      borrandoPlantillaId = id;
+      dibujarPlantillas();
+    }
+  }
+});
+
+
+/* ====================== BOTÓN "INSTALAR APP" ====================== */
 let eventoInstalar = null;
 
 // Chrome avisa con este evento que la app se puede instalar.
@@ -473,12 +1024,39 @@ function instalarApp() {
 }
 
 
-/* ---------- CONECTAR BOTONES Y EVENTOS ---------- */
+/* ====================== CONECTAR BOTONES Y EVENTOS ====================== */
+document.querySelectorAll("#pestanas button").forEach(function (b) {
+  b.addEventListener("click", function () { mostrarPantalla(b.dataset.pantalla); });
+});
+
 el("btnUbicacion").addEventListener("click", tomarUbicacion);
 el("btnEnlace").addEventListener("click", usarEnlace);
 el("btnGuardar").addEventListener("click", guardarRegistro);
 el("btnEnviar").addEventListener("click", enviarPendientes);
 el("btnInstalar").addEventListener("click", instalarApp);
+el("btnCambiarClave").addEventListener("click", function () { pedirClave(""); });
+el("btnGuardarClave").addEventListener("click", guardarClave);
+
+el("buscador").addEventListener("input", function () { limite = POR_PAGINA; dibujarClientes(); });
+function aplicarFiltros() { limite = POR_PAGINA; dibujarClientes(); }
+el("filtroCategoria").addEventListener("change", aplicarFiltros);
+el("filtroDepartamento").addEventListener("change", aplicarFiltros);
+el("btnLimpiarFiltros").addEventListener("click", function () {
+  el("buscador").value = "";
+  el("filtroCategoria").value = "";
+  el("filtroDepartamento").value = "";
+  aplicarFiltros();
+});
+el("btnMas").addEventListener("click", function () { limite += POR_PAGINA; dibujarClientes(); });
+el("btnActualizar").addEventListener("click", cargarClientes);
+
+el("plantillaElegida").addEventListener("change", function () {
+  plantillaElegida = el("plantillaElegida").value;
+  localStorage.setItem(PLANTILLA_ELEGIDA, plantillaElegida);
+  dibujarPlantillas();
+});
+el("btnGuardarPlantilla").addEventListener("click", guardarPlantilla);
+el("btnCancelarPlantilla").addEventListener("click", cancelarEdicionPlantilla);
 
 // Cuando vuelve el internet, reintentamos solos.
 window.addEventListener("online", function () {
@@ -492,9 +1070,14 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js");
 }
 
-// Al abrir la app: mostrar estado y reintentar envíos pendientes.
+// Al abrir la app: pedir la clave si falta, mostrar estado y reintentar envíos.
+plantillas = leerLista(CACHE_PLANTILLAS);
 actualizarEstado();
-if (leerPendientes().length > 0) enviarPendientes();
+if (!obtenerClave()) {
+  pedirClave("");
+} else if (leerPendientes().length > 0) {
+  enviarPendientes();
+}
 </script>
 </body>
 </html>
